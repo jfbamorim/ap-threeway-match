@@ -34,10 +34,7 @@ function criarCaso({ documentos, solucao }) {
     encomenda.artigo === entradaMercadoria.artigo && encomenda.artigo === fatura.artigo,
     'o artigo tem de ser o mesmo nos três documentos'
   );
-  exigir(
-    solucao.every((tipo) => TIPOS.includes(tipo)) && new Set(solucao).size === solucao.length,
-    'solução inválida'
-  );
+  exigir(solucao.every((tipo) => TIPOS.includes(tipo)), 'solução inválida');
 
   return Object.freeze({
     documentos: Object.freeze({

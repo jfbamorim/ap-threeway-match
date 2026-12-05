@@ -1,3 +1,5 @@
+'use strict';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createCasoBuilder } = require('../src/casos/casoBuilder');
@@ -71,4 +73,12 @@ test('construir rejeita discrepância não injetada pelo builder', () => {
     .comEntradaMercadoria()
     .comFatura({ ...encomenda, precoUnitario: encomenda.precoUnitario * 3 });
   assert.throws(() => builder.construir(), CasoInvalidoError);
+});
+
+test('o caso construído é imutável', () => {
+  const { rng, builder } = novoBuilder('b');
+  const caso = builder.comEncomenda(gerarEncomenda(rng)).comEntradaMercadoria().comFatura().construir();
+  assert.throws(() => {
+    caso.documentos.fatura.quantidade = 1;
+  }, TypeError);
 });

@@ -1,3 +1,4 @@
+const { TAXAS_IVA } = require('./caso');
 function afastamentoMinimo(referencia, toleranciaCentesimos) {
   return Math.floor((toleranciaCentesimos * referencia) / 10000) + 1;
 }
@@ -23,7 +24,7 @@ const INJETORES = {
   }),
   IVA: ({ encomenda, fatura }, { rng }) => ({
     ...fatura,
-    taxaIva: rng.escolher([6, 13, 23].filter((taxa) => taxa !== encomenda.taxaIva)),
+    taxaIva: rng.escolher(TAXAS_IVA.filter((taxa) => taxa !== encomenda.taxaIva)),
   }),
 };
 

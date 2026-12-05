@@ -7,14 +7,22 @@ const { derivarEntradaMercadoria, derivarFatura } = require('./documentos');
 function createCasoBuilder({ rng, tolerancias }) {
   const partes = { solucao: [] };
 
+  function documentos() {
+    return {
+      encomenda: partes.encomenda,
+      entradaMercadoria: partes.entradaMercadoria,
+      fatura: partes.fatura,
+    };
+  }
+
   return {
     comEncomenda(encomenda) {
       partes.encomenda = encomenda;
       return this;
     },
 
-    comEntradaMercadoria(entradaMercadoria = derivarEntradaMercadoria(partes.encomenda)) {
-      partes.entradaMercadoria = entradaMercadoria;
+    comEntradaMercadoria() {
+      partes.entradaMercadoria = derivarEntradaMercadoria(partes.encomenda);
       return this;
     },
 
@@ -24,21 +32,15 @@ function createCasoBuilder({ rng, tolerancias }) {
     },
 
     comDiscrepancia(tipo) {
-      partes.fatura = injetarDiscrepancia(tipo, partes, { rng, tolerancias });
+      partes.fatura = injetarDiscrepancia(tipo, documentos(), { rng, tolerancias });
       partes.solucao.push(tipo);
       return this;
     },
 
     construir() {
-      const documentos = {
-        encomenda: partes.encomenda,
-        entradaMercadoria: partes.entradaMercadoria,
-        fatura: partes.fatura,
-      };
-      const caso = criarCaso({ documentos, solucao: partes.solucao });
+      const caso = criarCaso({ documentos: documentos(), solucao: partes.solucao });
       const detetadas = detetarDiferencas(caso.documentos, tolerancias);
-      const injetadas = [...caso.solucao].sort();
-      if (detetadas.length !== injetadas.length || [...detetadas].sort().some((t, i) => t !== injetadas[i])) {
+      if ([...detetadas].sort().join() !== [...caso.solucao].sort().join()) {
         throw new CasoInvalidoError('as discrepâncias detetadas não coincidem com as injetadas');
       }
       return caso;
