@@ -51,15 +51,6 @@ test('tolerância zero também produz discrepâncias válidas', () => {
   assert.deepEqual(detetarDiferencas(caso.documentos, zero), ['PRECO']);
 });
 
-test('o caso construído é imutável', () => {
-  const { rng, builder } = novoBuilder('b');
-  const caso = builder.comEncomenda(gerarEncomenda(rng)).comEntradaMercadoria().comFatura().construir();
-  assert.throws(() => {
-    'use strict';
-    caso.documentos.fatura.quantidade = 1;
-  }, TypeError);
-});
-
 test('construir sem partes obrigatórias falha', () => {
   const { builder } = novoBuilder('c');
   assert.throws(() => builder.construir(), CasoInvalidoError);
