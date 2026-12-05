@@ -1,5 +1,5 @@
 # Activity Provider: Three-Way Match
-
+Repositório: https://github.com/jfbamorim/ap-threeway-match (branch `semanas-2-3-builder`, entrega das semanas 2 e 3).
 Activity Provider para a arquitetura Inven!RA, desenvolvido no âmbito da UC de Arquitetura e Padrões de Software (MEIW, 2026/2027).
 
 A atividade é um simulador de three-way match: o aluno compara encomenda, entrada de mercadoria e fatura, assinala as discrepâncias (preço, quantidade, IVA) e decide se a fatura é bloqueada ou libertada para pagamento.
