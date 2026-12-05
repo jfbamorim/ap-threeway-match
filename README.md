@@ -59,7 +59,7 @@ src/
     prng.js            gerador pseudoaleatório com semente
     erros.js           CasoInvalidoError
 test/                testes (node:test)
-docs/diagramas/      diagrama de sequência (.mmd e .png) e de componentes (.drawio e .png)
+docs/diagramas/      diagrama de sequência (.mmd e .png) e de componentes (.drawio e .jpg)
 ```
 
 Os gestores não conhecem HTTP nem URLs: devolvem dados e o controlador responde. O Repositório é só guardar e procurar, e esconde o armazenamento atrás de um conjunto fixo de métodos, para o poder trocar sem mexer nos gestores. Em JavaScript esta interface é só uma convenção.
@@ -94,7 +94,7 @@ Em JavaScript a interface do Builder é só uma convenção, como a do Repositó
 
 O problema é um objeto composto, cujas partes dependem umas das outras (a fatura nasce da encomenda e da entrada de mercadoria) e cuja construção tem um passo opcional e variável: a discrepância. Isto corresponde à aplicabilidade do Builder no livro do GoF: o algoritmo de criação de um objeto complexo deve ser independente das partes que o compõem e da forma como são montadas (p. 98). Aqui, a decisão do que gerar (Director) fica separada da forma de o montar e validar (Builder). Em consequência, e como o GoF refere (p. 100), temos um controlo mais fino sobre o processo de construção: o caso só existe depois de `construir()`, e `construir()` verifica o resultado.
 
-Essa verificação usa dois caminhos independentes: as discrepâncias que o builder injetou têm de coincidir com as que `diferencas.js` deteta nos documentos finais, com as regras de tolerância que o futuro Avaliador deverá usar (definidas no relatório de arquitetura). Um caso inconsistente nunca chega ao aluno; falha com `CasoInvalidoError`.
+Essa verificação usa dois caminhos separados: a injeção calcula o afastamento mínimo que produz a discrepância, e `diferencas.js` aplica a regra aos documentos finais. O que o builder injetou tem de coincidir com o que é detetado, com as regras de tolerância que o futuro Avaliador deverá usar (definidas no relatório de arquitetura). Um caso inconsistente nunca chega ao aluno; falha com `CasoInvalidoError`.
 
 ### Porque não Abstract Factory
 
@@ -108,7 +108,7 @@ O Abstract Factory (p. 89) serve para criar famílias de objetos relacionados ga
 
 ### Diagramas
 
-Em `docs/diagramas/`: `componentes.drawio` (com `componentes.png`) e `sequencia.mmd` (com `sequencia.png`). Mostram apenas o padrão de criação.
+Em `docs/diagramas/`: `componentes-2.drawio` (com `componentes.jpg`) e `sequencia.mmd` (com `sequencia.png`). Mostram apenas o padrão de criação.
 
 ### Referência
 
