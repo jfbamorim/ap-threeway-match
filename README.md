@@ -69,13 +69,15 @@ Os gestores não conhecem HTTP nem URLs: devolvem dados e o controlador responde
 - Express, em Node.
 - O URL do deploy é construído a partir do domínio do pedido (`trust proxy` ligado), por isso não é preciso configurar o domínio.
 - O Repositório é em memória nesta fase. As instâncias perdem-se num reinício, o que não afeta a semana 1 porque nada depende delas. A persistência fica para quando houver tentativas reais.
-- Erros: `400` para pedidos mal formados; o resto fica com o `404` do Express.
+- Erros: `400` para pedidos mal formados; `404` do Express para rotas inexistentes; um erro interno inesperado responde `500` pelo tratamento por omissão do Express.
 
 ## Padrão de criação: Builder (semanas 2 e 3)
 
 ### Onde é usado
 
-O Gerador de Casos cria os casos de cada tentativa: um caso é um conjunto encomenda + entrada de mercadoria + fatura, com zero ou mais discrepâncias injetadas e a respetiva solução. `GET /casos?activityID=abc123` devolve os casos de uma tentativa em JSON. São aceites `tentativa` (por omissão 1) e os parâmetros de configuração (`toleranciaPreco`, `toleranciaQuantidade`, `numeroCasos`, `percentagemDiscrepancias`). Parâmetros em falta ou fora do intervalo assumem os valores por omissão. A semente é `activityID:tentativa`, por isso o mesmo pedido dá sempre os mesmos casos e cada tentativa dá casos novos.
+O Gerador de Casos cria os casos de cada tentativa: um caso é um conjunto encomenda + entrada de mercadoria + fatura, com no máximo uma discrepância injetada pelo Director (o Builder já aceita várias) e a respetiva solução. `GET /casos?activityID=abc123` devolve os casos de uma tentativa em JSON. São aceites `tentativa` (por omissão 1) e os parâmetros de configuração (`toleranciaPreco`, `toleranciaQuantidade`, `numeroCasos`, `percentagemDiscrepancias`). Parâmetros em falta ou fora do intervalo assumem os valores por omissão. A semente é `activityID:tentativa`, por isso o mesmo pedido dá sempre os mesmos casos e cada tentativa dá casos novos.
+
+Os valores monetários são inteiros em cêntimos (`precoUnitario: 1250` é 12,50 €), para evitar erros de vírgula flutuante. As tolerâncias aceitam no máximo duas casas decimais; valores com mais casas, fora do intervalo ou não numéricos assumem o valor por omissão. O número de casos com discrepância é `percentagemDiscrepancias` dos `numeroCasos`, arredondado para cima.
 
 ### Papéis
 
@@ -92,7 +94,7 @@ Em JavaScript a interface do Builder é só uma convenção, como a do Repositó
 
 O problema é um objeto composto, cujas partes dependem umas das outras (a fatura nasce da encomenda e da entrada de mercadoria) e cuja construção tem um passo opcional e variável: a discrepância. Isto corresponde à aplicabilidade do Builder no livro do GoF: o algoritmo de criação de um objeto complexo deve ser independente das partes que o compõem e da forma como são montadas (p. 98). Aqui, a decisão do que gerar (Director) fica separada da forma de o montar e validar (Builder). Em consequência, e como o GoF refere (p. 100), temos um controlo mais fino sobre o processo de construção: o caso só existe depois de `construir()`, e `construir()` verifica o resultado.
 
-Essa verificação usa dois caminhos independentes: as discrepâncias que o builder injetou têm de coincidir com as que `diferencas.js` deteta nos documentos finais, com as mesmas regras de tolerância do Avaliador. Um caso inconsistente nunca chega ao aluno; falha com `CasoInvalidoError`.
+Essa verificação usa dois caminhos independentes: as discrepâncias que o builder injetou têm de coincidir com as que `diferencas.js` deteta nos documentos finais, com as regras de tolerância que o futuro Avaliador deverá usar (definidas no relatório de arquitetura). Um caso inconsistente nunca chega ao aluno; falha com `CasoInvalidoError`.
 
 ### Porque não Abstract Factory
 
