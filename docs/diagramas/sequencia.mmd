@@ -4,20 +4,22 @@ sequenceDiagram
     participant B as ConcreteBuilder
     participant P as Caso
 
-    C->>D: gerarCasos(params)
-    Note over D: para cada caso: decide o tipo
-    D->>B: criarBuilder()
-    D->>B: comEncomenda()
-    D->>B: comEntradaMercadoria()
-    D->>B: comFatura()
-    alt com discrepância
-        D->>B: comDiscrepancia(tipo)
-    else caso limpo
-        Note over D,B: sem passo adicional
+    C->>D: gerarCasos(activityID, tentativa, parametros)
+    loop para cada caso
+        Note over D: decide se tem discrepância e de que tipo
+        D->>B: criarBuilder(rng, tolerancias)
+        D->>B: comEncomenda(encomenda)
+        D->>B: comEntradaMercadoria()
+        D->>B: comFatura()
+        alt com discrepância
+            D->>B: comDiscrepancia(tipo)
+        else caso limpo
+            Note over D,B: sem passo adicional
+        end
+        D->>B: construir()
+        B->>P: criarCaso() (valida a estrutura e cria)
+        P-->>B: Caso
+        B->>B: compara discrepâncias detetadas com as injetadas
+        B-->>D: Caso
     end
-    D->>B: construir()
-    B->>P: criarCaso() (valida a estrutura e cria)
-    P-->>B: Caso
-    B->>B: compara discrepâncias detetadas com as injetadas
-    B-->>D: Caso
     D-->>C: casos
