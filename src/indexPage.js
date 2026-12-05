@@ -9,6 +9,7 @@ function getIndexPage() {
     <li><a href="/configuracao">/configuracao</a> (config_url)</li>
     <li><a href="/json-params">/json-params</a> (json_params_url)</li>
     <li><a href="/deploy?activityID=abc123">/deploy?activityID=abc123</a> (user_url)</li>
+    <li><a href="/casos?activityID=abc123">/casos?activityID=abc123</a> (casos de uma tentativa; opcionais: tentativa e parâmetros)</li>
     <li><a href="/lista-analytics">/lista-analytics</a> (analytics_list_url)</li>
   </ul>
   <h2>POST</h2>

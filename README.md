@@ -9,6 +9,7 @@ A atividade é um simulador de three-way match: o aluno compara encomenda, entra
 ```bash
 npm install
 npm start
+npm test
 ```
 
 O servidor arranca na porta `3000` (ou na definida em `PORT`).
@@ -22,6 +23,7 @@ O servidor arranca na porta `3000` (ou na definida em `PORT`).
 | Deploy (`user_url`) | `GET /deploy?activityID=...` | feito |
 | Lista de analytics (`analytics_list_url`) | `GET /lista-analytics` | feito |
 | Analytics (`analytics_url`) | `POST /analytics` | feito |
+| Casos de uma tentativa (semanas 2–3) | `GET /casos?activityID=...` | feito |
 | Provide activity | `POST /atividade/{activityID}` | fora desta fase |
 
 A página principal (`GET /`) lista os endpoints, com links para os pedidos GET.
@@ -46,7 +48,18 @@ src/
   analyticsManager.js Gestor de Analytics: lista de analytics e dados de exemplo
   instanceManager.js Gestor de Instâncias: deploy
   repository.js      Repositório (em memória)
-docs/                diagramas e documentos
+  casos/             Gerador de Casos (padrão Builder)
+    geradorCasos.js    Director: decide que casos e que tipo de discrepância
+    casoBuilder.js     ConcreteBuilder: constrói e valida um Caso
+    caso.js            Product: Caso imutável (documentos + solução)
+    discrepancias.js   injeção de cada tipo de discrepância
+    diferencas.js      deteção independente das diferenças (usada na validação)
+    documentos.js      encomenda base e documentos derivados
+    parametros.js      leitura e normalização dos parâmetros
+    prng.js            gerador pseudoaleatório com semente
+    erros.js           CasoInvalidoError
+test/                testes (node:test)
+docs/diagramas/      diagrama de sequência (.mmd e .png) e de componentes (.drawio e .png)
 ```
 
 Os gestores não conhecem HTTP nem URLs: devolvem dados e o controlador responde. O Repositório é só guardar e procurar, e esconde o armazenamento atrás de um conjunto fixo de métodos, para o poder trocar sem mexer nos gestores. Em JavaScript esta interface é só uma convenção.
@@ -57,3 +70,44 @@ Os gestores não conhecem HTTP nem URLs: devolvem dados e o controlador responde
 - O URL do deploy é construído a partir do domínio do pedido (`trust proxy` ligado), por isso não é preciso configurar o domínio.
 - O Repositório é em memória nesta fase. As instâncias perdem-se num reinício, o que não afeta a semana 1 porque nada depende delas. A persistência fica para quando houver tentativas reais.
 - Erros: `400` para pedidos mal formados; o resto fica com o `404` do Express.
+
+## Padrão de criação: Builder (semanas 2 e 3)
+
+### Onde é usado
+
+O Gerador de Casos cria os casos de cada tentativa: um caso é um conjunto encomenda + entrada de mercadoria + fatura, com zero ou mais discrepâncias injetadas e a respetiva solução. `GET /casos?activityID=abc123` devolve os casos de uma tentativa em JSON. São aceites `tentativa` (por omissão 1) e os parâmetros de configuração (`toleranciaPreco`, `toleranciaQuantidade`, `numeroCasos`, `percentagemDiscrepancias`). Parâmetros em falta ou fora do intervalo assumem os valores por omissão. A semente é `activityID:tentativa`, por isso o mesmo pedido dá sempre os mesmos casos e cada tentativa dá casos novos.
+
+### Papéis
+
+| Papel GoF | No código |
+|---|---|
+| Director | `geradorCasos.js`: decide quantos casos, quais têm discrepância e de que tipo |
+| Builder (interface) | `comEncomenda`, `comEntradaMercadoria`, `comFatura`, `comDiscrepancia(tipo)`, `construir` |
+| ConcreteBuilder | `casoBuilder.js` |
+| Product | `Caso` (`caso.js`), imutável |
+
+Em JavaScript a interface do Builder é só uma convenção, como a do Repositório. O Director recebe uma função `criarBuilder` por injeção, por isso não conhece o ConcreteBuilder.
+
+### Porquê Builder
+
+O problema é um objeto composto, cujas partes dependem umas das outras (a fatura nasce da encomenda e da entrada de mercadoria) e cuja construção tem um passo opcional e variável: a discrepância. Isto corresponde à aplicabilidade do Builder no livro do GoF: o algoritmo de criação de um objeto complexo deve ser independente das partes que o compõem e da forma como são montadas (p. 98). Aqui, a decisão do que gerar (Director) fica separada da forma de o montar e validar (Builder). Em consequência, e como o GoF refere (p. 100), temos um controlo mais fino sobre o processo de construção: o caso só existe depois de `construir()`, e `construir()` verifica o resultado.
+
+Essa verificação usa dois caminhos independentes: as discrepâncias que o builder injetou têm de coincidir com as que `diferencas.js` deteta nos documentos finais, com as mesmas regras de tolerância do Avaliador. Um caso inconsistente nunca chega ao aluno; falha com `CasoInvalidoError`.
+
+### Porque não Abstract Factory
+
+O Abstract Factory (p. 89) serve para criar famílias de objetos relacionados garantindo que são usados em conjunto, e o seu custo é que acrescentar um novo tipo de produto obriga a mexer em todas as fábricas (p. 90). O nosso problema não é uma família de variantes de produtos, é um único produto montado em passos com dependências entre si. Como o livro compara em Padrões Relacionados (p. 105), o Builder concentra-se na construção passo a passo e devolve o produto no fim, enquanto o Abstract Factory devolve-o logo.
+
+### Desvios e limitações
+
+- `construir()` faz parte da interface do Builder. No GoF o resultado é obtido por um método do ConcreteBuilder (`getResult`), porque os produtos podem não ter interface comum. Aqui só há um produto, `Caso`, e assim o Director não precisa de conhecer o ConcreteBuilder.
+- Há um só ConcreteBuilder e uma só representação do produto. É uma limitação assumida: o benefício principal do Builder neste projeto é o controlo e a validação da construção, não a variação de representações.
+- O Product não tem identificador nem estado de resolução. Isso pertence à tentativa e fica para as semanas seguintes.
+
+### Diagramas
+
+Em `docs/diagramas/`: `componentes.drawio` (com `componentes.png`) e `sequencia.mmd` (com `sequencia.png`). Mostram apenas o padrão de criação.
+
+### Referência
+
+Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1995). *Design Patterns: Elements of Reusable Object-Oriented Software*. Addison-Wesley.

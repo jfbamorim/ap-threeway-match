@@ -31,4 +31,9 @@ ${fields}
 </html>`;
 }
 
-module.exports = { getParametersList, getConfigurationPage };
+function getDefaultParameters() {
+  return Object.fromEntries(parameters.map(({ name, defaultValue }) => [name, defaultValue]));
+}
+
+module.exports = { getParametersList, getConfigurationPage, getDefaultParameters };
+

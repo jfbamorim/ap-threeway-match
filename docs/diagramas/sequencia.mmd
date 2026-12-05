@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant C as Controlador Web
+    participant D as Director
+    participant B as ConcreteBuilder
+    participant P as Caso
+
+    C->>D: gerarCasos(params)
+    Note over D: para cada caso: decide o tipo
+    D->>B: criarBuilder()
+    D->>B: comEncomenda()
+    D->>B: comEntradaMercadoria()
+    D->>B: comFatura()
+    alt com discrepância
+        D->>B: comDiscrepancia(tipo)
+    else caso limpo
+        Note over D,B: sem passo adicional
+    end
+    D->>B: construir()
+    B->>B: valida o caso
+    B->>P: cria Caso
+    B-->>D: Caso
+    D-->>C: casos

@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createGeradorCasos } = require('../src/casos/geradorCasos');
+const { createCasoBuilder } = require('../src/casos/casoBuilder');
+const { getDefaultParameters } = require('../src/configManager');
+
+const gerador = createGeradorCasos({
+  criarBuilder: createCasoBuilder,
+  valoresPorOmissao: getDefaultParameters(),
+});
+
+test('mesma atividade e tentativa dão os mesmos casos', () => {
+  const a = gerador.gerarCasos({ activityID: 'x', tentativa: 1 });
+  const b = gerador.gerarCasos({ activityID: 'x', tentativa: 1 });
+  assert.deepEqual(a, b);
+});
+
+test('tentativa diferente dá casos novos', () => {
+  const a = gerador.gerarCasos({ activityID: 'x', tentativa: 1 });
+  const b = gerador.gerarCasos({ activityID: 'x', tentativa: 2 });
+  assert.notDeepEqual(a, b);
+});
+
+test('respeita número de casos e percentagem de discrepâncias', () => {
+  const casos = gerador.gerarCasos({
+    activityID: 'y',
+    parametros: { numeroCasos: '5', percentagemDiscrepancias: '40' },
+  });
+  assert.equal(casos.length, 5);
+  assert.equal(casos.filter((c) => c.solucao.length > 0).length, 2);
+});
+
+test('0% e 100% de discrepâncias', () => {
+  const nenhum = gerador.gerarCasos({ activityID: 'z', parametros: { percentagemDiscrepancias: '0' } });
+  const todos = gerador.gerarCasos({ activityID: 'z', parametros: { percentagemDiscrepancias: '100' } });
+  assert.ok(nenhum.every((c) => c.solucao.length === 0));
+  assert.ok(todos.every((c) => c.solucao.length === 1));
+});
+
+test('parâmetros inválidos voltam aos valores por omissão', () => {
+  const casos = gerador.gerarCasos({
+    activityID: 'w',
+    parametros: { numeroCasos: '99', percentagemDiscrepancias: 'abc', toleranciaPreco: '-3' },
+  });
+  assert.equal(casos.length, 3);
+  assert.equal(casos.filter((c) => c.solucao.length > 0).length, 1);
+});
