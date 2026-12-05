@@ -13,7 +13,7 @@ function createGeradorCasos({ criarBuilder, valoresPorOmissao }) {
     const comDiscrepancia = new Set(
       rng
         .baralhar([...Array(numeroCasos).keys()])
-        .slice(0, Math.round((numeroCasos * percentagemDiscrepancias) / 100))
+        .slice(0, Math.ceil((numeroCasos * percentagemDiscrepancias) / 100))
     );
 
     return Array.from({ length: numeroCasos }, (_, indice) => {

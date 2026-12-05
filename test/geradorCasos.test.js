@@ -43,5 +43,21 @@ test('parâmetros inválidos voltam aos valores por omissão', () => {
     parametros: { numeroCasos: '99', percentagemDiscrepancias: 'abc', toleranciaPreco: '-3' },
   });
   assert.equal(casos.length, 3);
-  assert.equal(casos.filter((c) => c.solucao.length > 0).length, 1);
+  assert.equal(casos.filter((c) => c.solucao.length > 0).length, 2);
+});
+
+test('o número de casos com discrepância arredonda para cima', () => {
+  const contar = (numeroCasos, percentagem) =>
+    gerador
+      .gerarCasos({
+        activityID: 'r',
+        parametros: { numeroCasos: String(numeroCasos), percentagemDiscrepancias: String(percentagem) },
+      })
+      .filter((c) => c.solucao.length > 0).length;
+  assert.equal(contar(3, 40), 2);
+  assert.equal(contar(2, 10), 1);
+  assert.equal(contar(5, 40), 2);
+  assert.equal(contar(5, 45), 3);
+  assert.equal(contar(5, 100), 5);
+  assert.equal(contar(5, 0), 0);
 });
