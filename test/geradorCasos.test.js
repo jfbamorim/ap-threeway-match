@@ -61,3 +61,11 @@ test('o número de casos com discrepância arredonda para cima', () => {
   assert.equal(contar(5, 100), 5);
   assert.equal(contar(5, 0), 0);
 });
+
+test('tolerâncias com mais de duas casas decimais são inválidas', () => {
+  const { normalizarParametros } = require('../src/casos/parametros');
+  const omissao = getDefaultParameters();
+  assert.equal(normalizarParametros({ toleranciaPreco: '1.005' }, omissao).tolerancias.precoCentesimos, 500);
+  assert.equal(normalizarParametros({ toleranciaPreco: '1.01' }, omissao).tolerancias.precoCentesimos, 101);
+  assert.equal(normalizarParametros({ toleranciaPreco: '2,5' }, omissao).tolerancias.precoCentesimos, 250);
+});

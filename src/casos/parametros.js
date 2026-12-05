@@ -10,7 +10,7 @@ function lerNumero(texto, { minimo, maximo, inteiro }) {
     return null;
   }
   const textoLimpo = String(texto).trim().replace(',', '.');
-  if (!/^\d+(\.\d+)?$/.test(textoLimpo)) {
+  if (!/^\d+(\.\d{1,2})?$/.test(textoLimpo)) {
     return null;
   }
   const valor = Number(textoLimpo);
