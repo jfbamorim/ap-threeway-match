@@ -16,7 +16,8 @@ sequenceDiagram
         Note over D,B: sem passo adicional
     end
     D->>B: construir()
-    B->>B: valida o caso
-    B->>P: cria Caso
+    B->>P: criarCaso() (valida a estrutura e cria)
+    P-->>B: Caso
+    B->>B: compara discrepâncias detetadas com as injetadas
     B-->>D: Caso
     D-->>C: casos
