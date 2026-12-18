@@ -10,7 +10,11 @@ function createInstanceManager({ repository }) {
     });
   }
 
-  return { deploy };
+  function existe(activityID) {
+    return repository.findInstance(activityID) !== undefined;
+  }
+
+  return { deploy, existe };
 }
 
 module.exports = { createInstanceManager };
