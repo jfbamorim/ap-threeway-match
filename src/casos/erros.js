@@ -5,4 +5,11 @@ class CasoInvalidoError extends Error {
   }
 }
 
-module.exports = { CasoInvalidoError };
+class InstanciaNaoRegistadaError extends Error {
+  constructor(activityID) {
+    super(`A instância ${activityID} não está registada.`);
+    this.name = 'InstanciaNaoRegistadaError';
+  }
+}
+
+module.exports = { CasoInvalidoError, InstanciaNaoRegistadaError };
