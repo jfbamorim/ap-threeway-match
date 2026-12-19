@@ -1,32 +1,34 @@
 sequenceDiagram
     actor IR as Inven!RA / Browser
-    participant C as Controlador Web
-    participant P as Proxy (geradorCasosProxy)
+    box Controlador Web
+        participant RT as Rotas
+        participant P as Proxy
+    end
     participant GI as Gestor de Instâncias
     participant R as Repositório
-    participant G as RealSubject (geradorCasos)
+    participant G as Gerador de Casos
 
-    IR->>C: GET /deploy?activityID=abc123
-    C->>GI: [L5] deploy(activityID)
-    GI->>R: [L4] findInstance / saveInstance
+    IR->>RT: [I3] GET /deploy?activityID=abc123
+    RT->>GI: [C2] deploy(activityID)
+    GI->>R: [C7] findInstance / saveInstance
     R-->>GI: instância
-    GI-->>C: instância
-    C-->>IR: 200 URL da atividade
+    GI-->>RT: instância
+    RT-->>IR: 200 URL da atividade
 
-    IR->>C: GET /casos?activityID=...&tentativa=...
-    C->>P: [L1] gerarCasos(pedido)
-    P->>GI: [L3] existe(activityID)
-    GI->>R: [L4] findInstance(activityID)
+    IR->>RT: GET /casos?activityID=...&tentativa=...
+    RT->>P: gerarCasos(pedido)
+    P->>GI: [C2] existe(activityID)
+    GI->>R: [C7] findInstance(activityID)
     R-->>GI: instância ou undefined
     GI-->>P: true / false
     alt instância registada
-        P->>G: [L2] gerarCasos(pedido)
+        P->>G: [C3] gerarCasos(pedido)
         Note over G: Director + Builder (ver diagrama do Builder)
         G-->>P: casos
-        P-->>C: casos
-        C-->>IR: 200 casos (JSON)
+        P-->>RT: casos
+        RT-->>IR: 200 casos (JSON)
     else instância não registada
-        P--xC: lança InstanciaNaoRegistadaError
-        Note over P,G: o gerador real nunca é chamado
-        C-->>IR: 404 (middleware de erros)
+        P--xRT: lança InstanciaNaoRegistadaError
+        Note over P,G: o Gerador de Casos nunca é chamado
+        RT-->>IR: 404 (middleware de erros)
     end
