@@ -1,7 +1,7 @@
-import test from 'node:test';
-import { deepEqual, throws, equal } from 'node:assert/strict';
-import { createGeradorCasosProxy } from '../src/casos/geradorCasosProxy';
-import { InstanciaNaoRegistadaError } from '../src/casos/erros';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createGeradorCasosProxy } = require('../src/casos/geradorCasosProxy');
+const { InstanciaNaoRegistadaError } = require('../src/casos/erros');
 
 function criarProxy(registadas) {
   const pedidos = [];
@@ -18,12 +18,12 @@ function criarProxy(registadas) {
 test('instância registada: delega no gerador com o mesmo pedido', () => {
   const { proxy, pedidos } = criarProxy(['abc123']);
   const pedido = { activityID: 'abc123', tentativa: 2, parametros: {} };
-  deepEqual(proxy.gerarCasos(pedido), ['caso']);
-  deepEqual(pedidos, [pedido]);
+  assert.deepEqual(proxy.gerarCasos(pedido), ['caso']);
+  assert.deepEqual(pedidos, [pedido]);
 });
 
 test('instância não registada: recusa sem chamar o gerador', () => {
   const { proxy, pedidos } = criarProxy([]);
-  throws(() => proxy.gerarCasos({ activityID: 'xyz' }), InstanciaNaoRegistadaError);
-  equal(pedidos.length, 0);
+  assert.throws(() => proxy.gerarCasos({ activityID: 'xyz' }), InstanciaNaoRegistadaError);
+  assert.equal(pedidos.length, 0);
 });
