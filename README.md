@@ -43,13 +43,13 @@ src/
   server.js          arranque do servidor
   app.js             liga os componentes
   controller.js      Controlador Web: rotas e HTTP, sem regras de negócio
+  geradorCasosProxy.js Controlador Web: Proxy de proteção do Gerador de Casos (só instâncias registadas)
   indexPage.js       página principal com a lista de endpoints
   configManager.js   Gestor de Configuração: página e lista de parâmetros
   analyticsManager.js Gestor de Analytics: lista de analytics e dados de exemplo
   instanceManager.js Gestor de Instâncias: deploy e verificação de existência
   repository.js      Repositório (em memória)
-  casos/             Gerador de Casos (padrões Builder e Proxy)
-    geradorCasosProxy.js Proxy de proteção: só deixa gerar casos para instâncias registadas
+  casos/             Gerador de Casos (padrão Builder)
     geradorCasos.js    Director: decide que casos e que tipo de discrepância
     casoBuilder.js     ConcreteBuilder: constrói e valida um Caso
     caso.js            Product: Caso imutável (documentos + solução)
@@ -58,7 +58,7 @@ src/
     documentos.js      encomenda base e documentos derivados
     parametros.js      leitura e normalização dos parâmetros
     prng.js            gerador pseudoaleatório com semente
-    erros.js           CasoInvalidoError e InstanciaNaoRegistadaError
+    erros.js           CasoInvalidoError
 test/                testes (node:test)
 docs/diagramas/      diagrama de sequência (.mmd e .png) e de componentes (.drawio e .jpg)
 ```
@@ -119,26 +119,30 @@ Até aqui, `GET /casos` gerava casos, com a solução incluída, para qualquer `
 
 ### Onde é usado
 
-`geradorCasosProxy.js` fica entre o Controlador Web e o Gerador de Casos. Expõe a mesma operação, `gerarCasos(pedido)`: pergunta ao Gestor de Instâncias se a instância existe e, se existir, delega o pedido tal e qual no gerador real. Se não existir, lança `InstanciaNaoRegistadaError` sem chamar o gerador, e o middleware de erros do `app.js` responde `404`.
+`geradorCasosProxy.js` faz parte do Controlador Web e fica do lado do porto pGer: é o substituto local do Gerador de Casos que as rotas usam. Expõe a mesma operação, `gerarCasos(pedido)`: pergunta ao Gestor de Instâncias se a instância existe (C2) e, se existir, delega o pedido tal e qual no Gerador de Casos (C3). Se não existir, lança `InstanciaNaoRegistadaError` sem chamar o gerador, e o middleware de erros do `app.js` responde `404`.
+
+Assim mantém-se a decisão do relatório de arquitetura de os componentes só comunicarem através do Controlador Web: o Proxy usa os conectores C2 e C3, que já existiam, e o C2 ganha a mensagem `existe(activityID)`.
+
+> **Nota:** numa primeira versão, o Proxy ficou dentro do Gerador de Casos e chamava diretamente o Gestor de Instâncias, o que contrariava essa decisão. Corrigi-o passando o Proxy para o Controlador Web, que já usava o Gestor de Instâncias (C2) e o Gerador de Casos (C3).
 
 | Papel GoF | No código |
 |---|---|
 | Subject | interface `IGeração`: `gerarCasos(pedido)` |
 | RealSubject | `geradorCasos.js` (o Director do Builder) |
 | Proxy | `geradorCasosProxy.js` |
-| Client | Controlador Web (`controller.js`) |
+| Client | rotas do Controlador Web (`controller.js`) |
 
 O `controller.js` não foi alterado. Só o `app.js` mudou, para injetar o Proxy no lugar do gerador.
 
 ### Porquê Proxy
 
-É o caso do protection proxy da aplicabilidade do GoF: controlar o acesso ao objeto original quando nem todos os clientes devem ter acesso a ele. Shvets (p. 243) descreve-o como um proxy que só passa o pedido ao serviço se o cliente cumprir um critério; aqui o critério é a instância ter feito deploy. Em consequência, a verificação entrou sem mexer no gerador nem no controlador, que é o Open/Closed que Shvets aponta nos prós do padrão (p. 246).
+É o caso do protection proxy da aplicabilidade do GoF: controlar o acesso ao objeto original quando nem todos os clientes devem ter acesso a ele. Shvets (p. 243) descreve-o como um proxy que só passa o pedido ao serviço se o cliente cumprir um critério; aqui o critério é a instância ter feito deploy. Em consequência, a verificação entrou sem mexer no gerador nem nas rotas, que é o Open/Closed que Shvets aponta nos prós do padrão (p. 246).
 
 ### Porque não Facade, Adapter ou Decorator
 
 Os quatro envolvem um objeto e delegam, por isso a diferença está na interface e na intenção (Shvets, p. 246):
 
-- **Facade** dá uma interface nova e mais simples a um subsistema. Aqui a interface não muda; é isso que permite trocar o gerador pelo Proxy sem que o controlador note.
+- **Facade** dá uma interface nova e mais simples a um subsistema. Aqui a interface não muda; é isso que permite trocar o gerador pelo Proxy sem que as rotas notem.
 - **Adapter** dá uma interface diferente a um objeto existente. Não há nenhuma conversão de interface a fazer.
 - **Decorator** tem a mesma estrutura, mas acrescenta comportamento a pedido do cliente, que compõe os decoradores. Aqui o objetivo é controlar o acesso, e quem decide a composição é o `app.js`, não o cliente.
 
@@ -150,19 +154,21 @@ Os quatro envolvem um objeto e delegam, por isso a diferença está na interface
 
 ### Ligações
 
-As ligações têm o mesmo identificador no diagrama de componentes, no de sequência e nesta tabela.
+Os identificadores são os do relatório de arquitetura (secções 3 e 4) e aparecem da mesma forma nos dois diagramas.
 
-| Ligação | Origem → Destino | Interface | Operação | Código |
+| ID | Origem → Destino | Interface | Mensagens usadas | Código |
 |---|---|---|---|---|
-| L1 | Controlador Web → Proxy (porto pGer) | IGeração | `gerarCasos(pedido)` | `controller.js` → `casos/geradorCasosProxy.js` |
-| L2 | Proxy → RealSubject (Director + Builder) | IGeração | `gerarCasos(pedido)` | `casos/geradorCasosProxy.js` → `casos/geradorCasos.js` |
-| L3 | Proxy (porto pInst) → Gestor de Instâncias | IInstâncias | `existe(activityID)` | `casos/geradorCasosProxy.js` → `instanceManager.js` |
-| L4 | Gestor de Instâncias → Repositório | IRepositório | `findInstance(activityID)`, `saveInstance(instância)` | `instanceManager.js` → `repository.js` |
-| L5 | Controlador Web → Gestor de Instâncias | IInstâncias | `deploy(activityID)` | `controller.js` → `instanceManager.js` |
+| I3 | Inven!RA → Controlador Web (pIR) | user_url (deploy) | `GET /deploy?activityID=...` | `controller.js` |
+| C2 | Controlador Web (pInst) → Gestor de Instâncias | IInstâncias | `deploy(activityID)` pelas rotas; `existe(activityID)` pelo Proxy (nova) | `controller.js`, `geradorCasosProxy.js` → `instanceManager.js` |
+| C3 | Controlador Web (pGer) → Gerador de Casos | IGeração | `gerarCasos(pedido)`, só pelo Proxy | `geradorCasosProxy.js` → `casos/geradorCasos.js` |
+| C7 | Gestor de Instâncias (pRep) → Repositório | IRepInstâncias | `findInstance(activityID)`, `saveInstance(instância)` | `instanceManager.js` → `repository.js` |
+| — | Rotas → Proxy (dentro do Controlador Web) | IGeração | `gerarCasos(pedido)` | `controller.js` → `geradorCasosProxy.js` |
+
+O `GET /casos` é o endpoint de demonstração do Gerador de Casos e não faz parte do contrato da Inven!RA, por isso não tem identificador I.
 
 ### Diagramas
 
-Em `docs/diagramas/`: `componentes-proxy.drawio` (com `componentes-proxy.jpg`) e `sequencia-proxy.mmd` (com `sequencia-proxy.png`).
+Em `docs/diagramas/`: `componentes-proxy.drawio` (com `componentes-proxy.jpg`), o diagrama de componentes do relatório de arquitetura atualizado com o Proxy, e `sequencia-proxy.mmd` (com `sequencia-proxy.png`). O Gestor de Tentativas e o Avaliador aparecem como previstos, ainda não implementados.
 
 ## Referências
 
