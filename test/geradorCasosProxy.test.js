@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createGeradorCasosProxy } = require('../src/casos/geradorCasosProxy');
-const { InstanciaNaoRegistadaError } = require('../src/casos/erros');
+const { createGeradorCasosProxy, InstanciaNaoRegistadaError } = require('../src/geradorCasosProxy');
 
 function criarProxy(registadas) {
   const pedidos = [];

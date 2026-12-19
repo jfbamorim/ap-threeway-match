@@ -6,8 +6,7 @@ const { createInstanceManager } = require('./instanceManager');
 const { createController } = require('./controller');
 const { createCasoBuilder } = require('./casos/casoBuilder');
 const { createGeradorCasos } = require('./casos/geradorCasos');
-const { createGeradorCasosProxy } = require('./casos/geradorCasosProxy');
-const { InstanciaNaoRegistadaError } = require('./casos/erros');
+const { createGeradorCasosProxy, InstanciaNaoRegistadaError } = require('./geradorCasosProxy');
 
 function createApp() {
   const app = express();

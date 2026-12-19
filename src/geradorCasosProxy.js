@@ -1,4 +1,9 @@
-const { InstanciaNaoRegistadaError } = require('./erros');
+class InstanciaNaoRegistadaError extends Error {
+  constructor(activityID) {
+    super(`A instância ${activityID} não está registada.`);
+    this.name = 'InstanciaNaoRegistadaError';
+  }
+}
 
 function createGeradorCasosProxy({ geradorCasos, instanceManager }) {
   function gerarCasos(pedido) {
@@ -11,4 +16,4 @@ function createGeradorCasosProxy({ geradorCasos, instanceManager }) {
   return { gerarCasos };
 }
 
-module.exports = { createGeradorCasosProxy };
+module.exports = { createGeradorCasosProxy, InstanciaNaoRegistadaError };
