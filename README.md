@@ -132,7 +132,7 @@ O `controller.js` não foi alterado. Só o `app.js` mudou, para injetar o Proxy 
 
 ### Porquê Proxy
 
-É o caso do protection proxy da aplicabilidade do GoF: controlar o acesso ao objeto original quando nem todos os clientes devem ter acesso a ele. Shvets (p. 243) descreve-o como um proxy que só passa o pedido ao serviço se o cliente cumprir um critério; aqui o critério é a instância ter feito deploy. A consequência que mais interessa é a que o GoF aponta para este tipo de proxy, permitir tarefas adicionais quando o objeto é acedido, e o Open/Closed que Shvets refere (p. 246): a verificação entrou sem mexer no gerador nem no controlador.
+É o caso do protection proxy da aplicabilidade do GoF: controlar o acesso ao objeto original quando nem todos os clientes devem ter acesso a ele. Shvets (p. 243) descreve-o como um proxy que só passa o pedido ao serviço se o cliente cumprir um critério; aqui o critério é a instância ter feito deploy. Em consequência, a verificação entrou sem mexer no gerador nem no controlador, que é o Open/Closed que Shvets aponta nos prós do padrão (p. 246).
 
 ### Porque não Facade, Adapter ou Decorator
 
